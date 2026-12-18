@@ -1,0 +1,52 @@
+{
+  "info": {
+    "name": "EI Grupo 14 - Evaluacion Integral",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseGateway", "value": "http://localhost:18080" },
+    { "key": "pedidoId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "C1 - Registro pedido",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "const json = pm.response.json(); if(json.id){ pm.collectionVariables.set('pedidoId', json.id); }"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseGateway}}/api/v1/pedidos", "body": { "mode": "raw", "raw": "{\"cliente\":\"Juan Perez\",\"productoCodigo\":\"PROD-001\",\"cantidad\":1}" } }
+    },
+    {
+      "name": "C2 - Revision valida",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "pm.test('revisado true', () => pm.expect(pm.response.json().revisado).to.eql(true));"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseGateway}}/api/v1/pedidos/{{pedidoId}}/revisiones", "body": { "mode": "raw", "raw": "{\"observacion\":\"Conforme\"}" } }
+    },
+    {
+      "name": "C3 - Revision duplicada",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 409', () => pm.response.to.have.status(409));"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseGateway}}/api/v1/pedidos/{{pedidoId}}/revisiones", "body": { "mode": "raw", "raw": "{\"observacion\":\"Duplicado\"}" } }
+    },
+    {
+      "name": "C4a - Observacion vacia",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseGateway}}/api/v1/pedidos/{{pedidoId}}/revisiones", "body": { "mode": "raw", "raw": "{\"observacion\":\"\"}" } }
+    },
+    {
+      "name": "C4b - ID inexistente",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseGateway}}/api/v1/pedidos/99999/revisiones", "body": { "mode": "raw", "raw": "{\"observacion\":\"Prueba\"}" } }
+    },
+    {
+      "name": "C4c - Estado invalido",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+      "request": { "method": "GET", "url": "{{baseGateway}}/api/v1/reportes/revisiones?estado=INVALIDO" }
+    },
+    {
+      "name": "C5a - Listado revisados",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.test('Es array', () => pm.expect(pm.response.json()).to.be.an('array'));"] } }],
+      "request": { "method": "GET", "url": "{{baseGateway}}/api/v1/reportes/revisiones?estado=REVISADO" }
+    },
+    {
+      "name": "C5b - Resumen estadisticas",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.test('Tiene totalPedidos', () => pm.expect(pm.response.json()).to.have.property('totalPedidos'));"] } }],
+      "request": { "method": "GET", "url": "{{baseGateway}}/api/v1/reportes/estadisticas/revisiones" }
+    }
+  ]
+}
